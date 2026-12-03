@@ -237,6 +237,11 @@ export async function getWorkspace(user: typeof users.$inferSelect): Promise<Wor
   const memberSets = await db.select({ set: taskSets, role: setMembers.role }).from(setMembers)
     .innerJoin(taskSets, eq(setMembers.setId, taskSets.id))
     .where(and(eq(setMembers.userId, user.id), eq(setMembers.status, "accepted")));
+  const contextProjectIds = [...new Set([...ownedSets, ...projectSets, ...memberSets.map(({ set }) => set)]
+    .map((set) => set.projectId).filter((id) => !projectRoles.has(id)))];
+  const contextProjects = contextProjectIds.length
+    ? await db.select().from(projects).where(inArray(projects.id, contextProjectIds))
+    : [];
 
   const setEntries = new Map<string, { set: typeof taskSets.$inferSelect; role: Role }>();
   for (const set of [...ownedSets, ...projectSets]) {
@@ -300,6 +305,21 @@ export async function getWorkspace(user: typeof users.$inferSelect): Promise<Wor
         : [],
     };
   });
+  for (const project of contextProjects) {
+    const projectSetsHere = sets.filter((set) => set.projectId === project.id);
+    mappedProjects.push({
+      id: project.id,
+      name: project.name,
+      description: project.description,
+      color: project.color,
+      ownerId: project.ownerId,
+      role: "viewer",
+      setCount: projectSetsHere.length,
+      taskCount: projectSetsHere.reduce((total, set) => total + set.taskCount, 0),
+      completedCount: projectSetsHere.reduce((total, set) => total + set.completedCount, 0),
+      members: [],
+    });
+  }
 
   return {
     user: { id: user.id, name: user.name, email: user.email, isDemo: user.email === DEMO_EMAIL },

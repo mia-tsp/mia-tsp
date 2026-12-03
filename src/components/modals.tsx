@@ -2,13 +2,15 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import {
-  ArrowRight, Check, Copy, Eye, EyeOff, FolderKanban, Link2, LockKeyhole, Mail,
-  Plus, Settings2, ShieldCheck, Trash2, UserPlus, X,
+  ArrowRight, Check, ChevronLeft, Copy, Eye, EyeOff, FolderKanban, Layers3, Link2,
+  LockKeyhole, Mail, Plus, Search, Settings2, ShieldCheck, Sparkles, Trash2,
+  UserPlus, X,
 } from "lucide-react";
 import { PALETTE, type Project, type Status, type Task, type TaskSet, type Workspace } from "@/lib/types";
 
 export type ModalState =
   | { kind: "task"; taskId?: string; defaultSetId?: string; defaultDate?: string; defaultStatus?: Status }
+  | { kind: "quick-task" }
   | { kind: "set"; setId?: string; projectId?: string }
   | { kind: "project"; projectId?: string }
   | { kind: "members"; subject: { kind: "project" | "set"; id: string } }
@@ -36,8 +38,8 @@ function DialogHeader({ eyebrow, title, subtitle, onClose }: { eyebrow: string; 
   return <div className="dialog-header"><div><span className="eyebrow">{eyebrow}</span><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div><button type="button" className="dialog-close icon-button" onClick={onClose} aria-label="Cerrar"><X size={19} /></button></div>;
 }
 
-function TaskDialog({ task, data, initialSetId, initialDate, initialStatus, onClose, perform }: {
-  task?: Task; data: Workspace; initialSetId?: string; initialDate?: string; initialStatus?: Status; onClose: () => void; perform: Perform;
+function TaskDialog({ task, data, initialSetId, initialDate, initialStatus, quickContext, onClose, perform }: {
+  task?: Task; data: Workspace; initialSetId?: string; initialDate?: string; initialStatus?: Status; quickContext?: { projectName: string; setName: string; color: string }; onClose: () => void; perform: Perform;
 }) {
   const editableSets = data.sets.filter((set) => set.role !== "viewer");
   const canEdit = !task || editableSets.some((set) => set.id === task.setId);
@@ -79,16 +81,80 @@ function TaskDialog({ task, data, initialSetId, initialDate, initialStatus, onCl
   const grouped = data.projects.map((project) => ({ project, sets: selectableSets.filter((set) => set.projectId === project.id) })).filter(({ sets }) => sets.length > 0);
 
   return <>
-    <DialogHeader eyebrow={task ? "DETALLES DE LA TAREA" : "ORGANIZA TUS IDEAS"} title={task ? "Editar tarea" : "Nueva tarea"} subtitle={canEdit ? "Dale forma a lo que quieres hacer." : "Tienes acceso de solo lectura a esta tarea."} onClose={onClose} />
+    {!quickContext && <DialogHeader eyebrow={task ? "DETALLES DE LA TAREA" : "ORGANIZA TUS IDEAS"} title={task ? "Editar tarea" : "Nueva tarea"} subtitle={canEdit ? "Dale forma a lo que quieres hacer." : "Tienes acceso de solo lectura a esta tarea."} onClose={onClose} />}
     <form onSubmit={save} className="dialog-body task-form">
       <label className="field-label">Nombre de la tarea<input autoFocus={!task} type="text" placeholder="¿Qué necesitas hacer?" maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} required disabled={!canEdit} /></label>
       <label className="field-label">Descripción <span className="field-optional">Opcional</span><textarea placeholder="Añade más detalles para no olvidar nada..." rows={3} maxLength={5000} value={description} onChange={(event) => setDescription(event.target.value)} disabled={!canEdit} /></label>
-      <div className="form-two-col"><label className="field-label">Conjunto<select value={setId} onChange={(event) => setSetId(event.target.value)} disabled={!canEdit}>{grouped.map(({ project, sets }) => <optgroup key={project.id} label={project.name}>{sets.map((set) => <option key={set.id} value={set.id}>{set.name}</option>)}</optgroup>)}</select></label><label className="field-label">Prioridad<select value={priority} onChange={(event) => setPriority(event.target.value as typeof priority)} disabled={!canEdit}><option value="low">Baja</option><option value="medium">Media</option><option value="high">Alta</option></select></label></div>
+      {quickContext && <div className="quick-task-context"><span className="quick-context-project"><FolderKanban size={15} />{quickContext.projectName}</span><span className="quick-context-separator">/</span><span className="quick-context-set"><i style={{ backgroundColor: quickContext.color }} />{quickContext.setName}</span></div>}
+      <div className="form-two-col">{!quickContext && <label className="field-label">Conjunto<select value={setId} onChange={(event) => setSetId(event.target.value)} disabled={!canEdit}>{grouped.map(({ project, sets }) => <optgroup key={project.id} label={project.name}>{sets.map((set) => <option key={set.id} value={set.id}>{set.name}</option>)}</optgroup>)}</select></label>}<label className="field-label">Prioridad<select value={priority} onChange={(event) => setPriority(event.target.value as typeof priority)} disabled={!canEdit}><option value="low">Baja</option><option value="medium">Media</option><option value="high">Alta</option></select></label></div>
       <div className="form-two-col"><label className="field-label">Fecha de inicio<input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} disabled={!canEdit} /></label><label className="field-label">Fecha límite<input type="date" value={dueDate} min={startDate || undefined} onChange={(event) => setDueDate(event.target.value)} disabled={!canEdit} /></label></div>
       <div className="field-label status-field">Estado<div className="status-options">{([["todo", "Por hacer"], ["progress", "En progreso"], ["done", "Completada"]] as const).map(([value, label]) => <button key={value} type="button" className={status === value ? "selected" : ""} onClick={() => setStatus(value)} disabled={!canEdit}><span className={`status-dot status-${value}`} />{label}</button>)}</div></div>
       {task && <div className="subtasks-section"><div className="subtasks-heading"><h3>Subtareas</h3><span>{task.subtasks.filter((sub) => sub.completed).length}/{task.subtasks.length}</span></div>{task.subtasks.map((sub) => <div className="subtask-line" key={sub.id}><button type="button" className={`task-check ${sub.completed ? "is-checked" : ""}`} disabled={!canEdit} onClick={() => perform("subtask.update", { subtaskId: sub.id, completed: !sub.completed })} aria-label={`Cambiar estado de ${sub.title}`}>{sub.completed && <Check size={13} strokeWidth={3} />}</button><span className={sub.completed ? "subtask-done" : ""}>{sub.title}</span>{canEdit && <button type="button" className="icon-button subtle" onClick={() => perform("subtask.delete", { subtaskId: sub.id })} aria-label={`Eliminar ${sub.title}`}><X size={15} /></button>}</div>)}{canEdit && <div className="subtask-add"><input type="text" placeholder="Añadir subtarea..." value={subInput} onChange={(event) => setSubInput(event.target.value)} maxLength={180} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void addSubtask(); } }} /><button type="button" onClick={() => void addSubtask()} aria-label="Añadir subtarea"><Plus size={17} /></button></div>}</div>}
       <div className="dialog-actions">{task && canEdit && <button type="button" className="danger-link" onClick={deleteTask}><Trash2 size={16} /> Eliminar</button>}<div className="dialog-actions-right"><button type="button" className="secondary-button" onClick={onClose}>{canEdit ? "Cancelar" : "Cerrar"}</button>{canEdit && <button type="submit" className="primary-button" disabled={saving || !setId}>{saving ? "Guardando..." : task ? "Guardar cambios" : "Crear tarea"}<ArrowRight size={16} /></button>}</div></div>
     </form>
+  </>;
+}
+
+function QuickTaskDialog({ data, onClose, perform }: { data: Workspace; onClose: () => void; perform: Perform }) {
+  const [step, setStep] = useState<"project" | "set" | "task">("project");
+  const [projectId, setProjectId] = useState("");
+  const [setId, setSetId] = useState("");
+  const [projectSearch, setProjectSearch] = useState("");
+  const [setSearch, setSetSearch] = useState("");
+  const editableSets = data.sets.filter((item) => item.role !== "viewer");
+  const availableProjects = data.projects
+    .filter((project) => editableSets.some((item) => item.projectId === project.id))
+    .filter((project) => `${project.name} ${project.description}`.toLocaleLowerCase("es").includes(projectSearch.trim().toLocaleLowerCase("es")));
+  const selectedProject = data.projects.find((item) => item.id === projectId);
+  const projectSets = editableSets.filter((item) => item.projectId === projectId);
+  const availableSets = projectSets.filter((item) => `${item.name} ${item.description}`.toLocaleLowerCase("es").includes(setSearch.trim().toLocaleLowerCase("es")));
+  const selectedSet = projectSets.find((item) => item.id === setId);
+  const stepIndex = step === "project" ? 0 : step === "set" ? 1 : 2;
+  const titles = ["Elige un proyecto", "Elige un conjunto", "Crea tu tarea"];
+  const subtitles = ["¿Dónde quieres organizar esta tarea?", "Busca el conjunto de tareas adecuado.", "Un último paso y queda lista."];
+
+  return <>
+    <div className="quick-header">
+      <div className="quick-header-top">
+        {step !== "project" && <button type="button" className="quick-header-back" onClick={() => setStep(step === "task" ? "set" : "project")} aria-label={step === "task" ? "Volver a conjuntos" : "Volver a proyectos"}><ChevronLeft size={18} /></button>}
+        <div className="quick-heading-icon"><Sparkles size={19} /></div>
+        <div className="quick-heading-copy"><span className="eyebrow">TAREA RÁPIDA · PASO {stepIndex + 1} DE 3</span><h2>{titles[stepIndex]}</h2><p>{step === "task" && selectedProject && selectedSet ? `${selectedProject.name} · ${selectedSet.name}` : subtitles[stepIndex]}</p></div>
+        <button type="button" className="dialog-close icon-button" onClick={onClose} aria-label="Cerrar"><X size={19} /></button>
+      </div>
+      <div className="quick-progress" aria-label={`Paso ${stepIndex + 1} de 3`}>{["Proyecto", "Conjunto", "Tarea"].map((label, index) => <div key={label} className={`quick-progress-step ${index <= stepIndex ? "active" : ""} ${index < stepIndex ? "complete" : ""}`}><span>{index < stepIndex ? <Check size={12} /> : index + 1}</span><small>{label}</small></div>)}</div>
+    </div>
+    {step === "project" && <div className="quick-picker">
+      <label className="quick-search"><Search size={17} /><input autoFocus type="search" value={projectSearch} onChange={(event) => setProjectSearch(event.target.value)} placeholder="Buscar proyecto..." aria-label="Buscar proyecto" /></label>
+      <div className="quick-choice-list">
+        {availableProjects.map((project) => {
+          const count = editableSets.filter((item) => item.projectId === project.id).length;
+          return <button type="button" className="quick-choice" key={project.id} onClick={() => { setProjectId(project.id); setSetId(""); setSetSearch(""); setStep("set"); }}>
+            <span className="quick-choice-icon" style={{ backgroundColor: `${project.color}20`, color: project.color }}><FolderKanban size={19} /></span>
+            <span className="quick-choice-copy"><strong>{project.name}</strong><small>{count} {count === 1 ? "conjunto editable" : "conjuntos editables"}</small></span><ArrowRight size={17} />
+          </button>;
+        })}
+        {availableProjects.length === 0 && <div className="quick-empty">{data.projects.length ? "No encontramos proyectos que coincidan con tu búsqueda." : "Aún no tienes proyectos con conjuntos editables."}</div>}
+      </div>
+    </div>}
+    {step === "set" && selectedProject && <div className="quick-picker">
+      <label className="quick-search"><Search size={17} /><input autoFocus type="search" value={setSearch} onChange={(event) => setSetSearch(event.target.value)} placeholder={`Buscar en ${selectedProject.name}...`} aria-label="Buscar conjunto de tareas" /></label>
+      <div className="quick-choice-list">
+        {availableSets.map((set) => <button type="button" className="quick-choice" key={set.id} onClick={() => { setSetId(set.id); setStep("task"); }}>
+          <span className="quick-choice-icon" style={{ backgroundColor: `${set.color}20`, color: set.color }}><Layers3 size={19} /></span>
+          <span className="quick-choice-copy"><strong>{set.name}</strong><small>{set.taskCount} {set.taskCount === 1 ? "tarea" : "tareas"} · {set.description || "Conjunto de tareas"}</small></span><ArrowRight size={17} />
+        </button>)}
+        {availableSets.length === 0 && <div className="quick-empty">{projectSets.length ? "No encontramos conjuntos que coincidan con tu búsqueda." : "Este proyecto aún no tiene conjuntos editables."}</div>}
+      </div>
+      <div className="quick-picker-footer"><button type="button" className="quick-back-button" onClick={() => setStep("project")}><ChevronLeft size={16} /> Cambiar proyecto</button></div>
+    </div>}
+    {step === "task" && selectedProject && selectedSet && <TaskDialog
+      key={selectedSet.id}
+      data={data}
+      initialSetId={selectedSet.id}
+      quickContext={{ projectName: selectedProject.name, setName: selectedSet.name, color: selectedSet.color }}
+      onClose={onClose}
+      perform={perform}
+    />}
   </>;
 }
 
@@ -197,8 +263,9 @@ export default function ModalHost({ modal, data, selectedSetId, theme, onTheme, 
   const set = modal.kind === "set" ? data.sets.find((item) => item.id === modal.setId) : undefined;
   const task = modal.kind === "task" ? data.tasks.find((item) => item.id === modal.taskId) : undefined;
 
-  return <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><div className={`modal-dialog ${modal.kind === "members" ? "members-dialog" : ""}`} role="dialog" aria-modal="true" aria-label="Editar espacio de trabajo">
+  return <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><div className={`modal-dialog ${modal.kind === "members" ? "members-dialog" : ""} ${modal.kind === "quick-task" ? "quick-task-dialog" : ""}`} role="dialog" aria-modal="true" aria-label={modal.kind === "quick-task" ? "Crear tarea rápida" : "Editar espacio de trabajo"}>
     {modal.kind === "task" && <TaskDialog key={modal.taskId ?? "new"} task={task} data={data} initialSetId={modal.defaultSetId ?? selectedSetId ?? undefined} initialDate={modal.defaultDate} initialStatus={modal.defaultStatus} onClose={onClose} perform={perform} />}
+    {modal.kind === "quick-task" && <QuickTaskDialog data={data} onClose={onClose} perform={perform} />}
     {modal.kind === "set" && <SetDialog key={modal.setId ?? `new-${modal.projectId ?? ""}`} set={set} initialProjectId={modal.projectId} data={data} onClose={onClose} perform={perform} onDeleteSet={onDeleteSet} />}
     {modal.kind === "project" && <ProjectDialog key={modal.projectId ?? "new"} project={project} onClose={onClose} perform={perform} onDeleteProject={onDeleteProject} />}
     {modal.kind === "members" && <MembersDialog subject={modal.subject} data={data} onClose={onClose} perform={perform} />}
