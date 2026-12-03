@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import {
   AlignLeft, ArrowLeft, BarChart3, Bell, CalendarDays, Check, CheckCheck,
   ChevronDown, ChevronRight, CircleHelp, Clock3, Columns3, FolderKanban, List,
@@ -11,6 +12,7 @@ import {
 import ModalHost, { type ModalState } from "@/components/modals";
 import { CalendarView, EmptyState, KanbanView, ListView, StatsView, TimelineView } from "@/components/views";
 import { addDays, formatDate, getInitials, localISO, type Project, type Status, type Task, type TaskSet, type View, type Workspace } from "@/lib/types";
+import logo from "../../img/logo/Logo brillante Mia TSP con órbita violeta.png";
 
 const views = [
   { id: "list", label: "Lista", icon: List, description: "Todo en orden" },
@@ -256,7 +258,7 @@ export default function Dashboard({ initialData }: { initialData: Workspace }) {
   return <>
     <div className="app-shell">
       <header className="topbar">
-        <button type="button" className="brand" onClick={() => { changeView("list"); setSearch(""); }} aria-label="Ir al inicio de Mia TSP"><span className="brand-mark"><Check size={23} strokeWidth={3} /></span><span className="brand-copy"><strong>Mia <span>TSP</span></strong><small>Todo en su lugar.</small></span></button>
+        <button type="button" className="brand" onClick={() => { changeView("list"); setSearch(""); }} aria-label="Ir al inicio de Mia TSP"><Image className="brand-logo" src={logo} alt="" priority /></button>
         <div className="global-search"><Search size={18} /><input ref={searchRef} type="search" value={search} onChange={(event) => { setSearch(event.target.value); setShowAll(false); }} placeholder="Buscar tareas..." aria-label="Buscar tareas" />{search ? <button type="button" className="clear-search" onClick={() => setSearch("")} aria-label="Borrar búsqueda"><X size={16} /></button> : <span className="search-shortcut">⌘ K</span>}</div>
         <div className="header-actions"><span className="header-date"><CalendarDays size={16} /> {new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long" }).format(new Date())}</span><span className="header-separator" /><button type="button" className="header-icon" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "Activar modo claro" : "Activar modo oscuro"} title="Cambiar tema">{theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}</button>
           <div className="popover-anchor"><button type="button" className={`header-icon ${noticesOpen ? "pressed" : ""}`} onClick={() => { setNoticesOpen(!noticesOpen); setAccountOpen(false); }} aria-label="Notificaciones"><Bell size={19} />{unreadCount > 0 && <span className="notification-dot" />}</button>{noticesOpen && <div className="popover notification-popover"><div className="popover-heading"><strong>Notificaciones</strong>{unreadCount > 0 && <button type="button" onClick={() => { void perform("notification.readAll", {}); setNoticesOpen(false); }}><CheckCheck size={15} /> Marcar leídas</button>}</div>{data.notifications.length ? <div className="notice-list">{data.notifications.slice(0, 8).map((notice) => <button key={notice.id} type="button" className={`notice-item ${notice.read ? "" : "unread"}`} onClick={() => { if (!notice.read) void perform("notification.read", { notificationId: notice.id }); setNoticesOpen(false); }}><span className="notice-icon"><Bell size={15} /></span><span><strong>{notice.title}</strong><small>{notice.message}</small><time>{new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short" }).format(new Date(notice.createdAt))}</time></span></button>)}</div> : <div className="popover-empty">No hay notificaciones por ahora.</div>}</div>}</div>

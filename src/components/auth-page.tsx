@@ -2,7 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Eye, EyeOff } from "lucide-react";
+import Image from "next/image";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import logo from "../../img/logo/Logo brillante Mia TSP con órbita violeta.png";
 
 export default function AuthPage({ invitationNotice }: { invitationNotice: boolean }) {
   const router = useRouter();
@@ -42,8 +44,7 @@ export default function AuthPage({ invitationNotice }: { invitationNotice: boole
     <main className="auth-page">
       <section className="auth-page-card">
         <div className="auth-page-brand">
-          <span className="brand-mark"><Check size={19} strokeWidth={3} /></span>
-          <span className="brand-copy"><strong>Mia <span>TSP</span></strong><small>ORGANIZA TU DÍA</small></span>
+          <Image className="brand-logo" src={logo} alt="Mia TSP" priority />
         </div>
         <header className="auth-page-header">
           <span className="eyebrow">TU ESPACIO PERSONAL</span>
