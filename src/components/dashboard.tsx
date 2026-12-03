@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlignLeft, ArrowLeft, BarChart3, Bell, CalendarDays, Check, CheckCheck,
   ChevronDown, ChevronRight, CircleHelp, Clock3, Columns3, FolderKanban, List,
@@ -29,7 +30,8 @@ const viewSubtitles: Record<View, string> = {
 
 type Toast = { id: number; message: string; kind: "success" | "error" };
 
-export default function Dashboard({ initialData, initiallyAuthenticated }: { initialData: Workspace; initiallyAuthenticated: boolean }) {
+export default function Dashboard({ initialData }: { initialData: Workspace }) {
+  const router = useRouter();
   const [data, setData] = useState<Workspace>(initialData);
   const [selectedSetId, setSelectedSetId] = useState<string | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(initialData.projects[0]?.id ?? null);
@@ -84,19 +86,6 @@ export default function Dashboard({ initialData, initiallyAuthenticated }: { ini
   useEffect(() => { document.documentElement.dataset.theme = theme; window.localStorage.setItem("mia-tsp-theme", theme); }, [theme]);
 
   useEffect(() => {
-    if (initiallyAuthenticated) return;
-    let cancelled = false;
-    async function enterDemo() {
-      try {
-        const response = await fetch("/api/auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "demo" }) });
-        if (response.ok && !cancelled) await refresh();
-      } catch { /* Demo snapshot remains visible while offline. */ }
-    }
-    void enterDemo();
-    return () => { cancelled = true; };
-  }, [initiallyAuthenticated, refresh]);
-
-  useEffect(() => {
     const channel = new BroadcastChannel("mia-tsp-workspace");
     channelRef.current = channel;
     channel.onmessage = () => { void refresh(); };
@@ -149,15 +138,18 @@ export default function Dashboard({ initialData, initiallyAuthenticated }: { ini
     } catch { return "No hay conexión. Inténtalo de nuevo."; }
   }
 
-  async function returnToDemo() {
+  async function logout() {
     setAccountOpen(false);
-    await fetch("/api/auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "logout" }) });
-    await fetch("/api/auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "demo" }) });
-    setSelectedSetId(null);
-    setSelectedProjectId(null);
-    setView("list");
-    await refresh();
-    showToast("Estás de nuevo en el espacio de demostración");
+    try {
+      const response = await fetch("/api/auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "logout" }) });
+      if (!response.ok) {
+        showToast("No se pudo cerrar la sesión. Inténtalo de nuevo.", "error");
+        return;
+      }
+      router.refresh();
+    } catch {
+      showToast("No hay conexión. Inténtalo de nuevo.", "error");
+    }
   }
 
   const selectedSet = data.sets.find((set) => set.id === selectedSetId) ?? null;
@@ -268,7 +260,7 @@ export default function Dashboard({ initialData, initiallyAuthenticated }: { ini
         <div className="global-search"><Search size={18} /><input ref={searchRef} type="search" value={search} onChange={(event) => { setSearch(event.target.value); setShowAll(false); }} placeholder="Buscar tareas..." aria-label="Buscar tareas" />{search ? <button type="button" className="clear-search" onClick={() => setSearch("")} aria-label="Borrar búsqueda"><X size={16} /></button> : <span className="search-shortcut">⌘ K</span>}</div>
         <div className="header-actions"><span className="header-date"><CalendarDays size={16} /> {new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long" }).format(new Date())}</span><span className="header-separator" /><button type="button" className="header-icon" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "Activar modo claro" : "Activar modo oscuro"} title="Cambiar tema">{theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}</button>
           <div className="popover-anchor"><button type="button" className={`header-icon ${noticesOpen ? "pressed" : ""}`} onClick={() => { setNoticesOpen(!noticesOpen); setAccountOpen(false); }} aria-label="Notificaciones"><Bell size={19} />{unreadCount > 0 && <span className="notification-dot" />}</button>{noticesOpen && <div className="popover notification-popover"><div className="popover-heading"><strong>Notificaciones</strong>{unreadCount > 0 && <button type="button" onClick={() => { void perform("notification.readAll", {}); setNoticesOpen(false); }}><CheckCheck size={15} /> Marcar leídas</button>}</div>{data.notifications.length ? <div className="notice-list">{data.notifications.slice(0, 8).map((notice) => <button key={notice.id} type="button" className={`notice-item ${notice.read ? "" : "unread"}`} onClick={() => { if (!notice.read) void perform("notification.read", { notificationId: notice.id }); setNoticesOpen(false); }}><span className="notice-icon"><Bell size={15} /></span><span><strong>{notice.title}</strong><small>{notice.message}</small><time>{new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short" }).format(new Date(notice.createdAt))}</time></span></button>)}</div> : <div className="popover-empty">No hay notificaciones por ahora.</div>}</div>}</div>
-          <div className="popover-anchor"><button type="button" className="avatar-button" onClick={() => { setAccountOpen(!accountOpen); setNoticesOpen(false); }} aria-label="Abrir cuenta" title={data.user.name}>{getInitials(data.user.name)}</button>{accountOpen && <div className="popover account-popover"><div className="account-identity"><span className="account-avatar">{getInitials(data.user.name)}</span><div><strong>{data.user.name}</strong><small>{data.user.email}</small></div></div>{data.user.isDemo && <div className="demo-notice">Estás explorando una demo compartida. Crea una cuenta para tener tu espacio privado.</div>}<button type="button" onClick={() => { setAccountOpen(false); setModal({ kind: "auth", mode: data.user.isDemo ? "register" : "login" }); }}><UserRound size={17} /> {data.user.isDemo ? "Crear mi cuenta" : "Cambiar de cuenta"}</button><button type="button" onClick={() => { setAccountOpen(false); setModal({ kind: "settings" }); }}><Settings size={17} /> Configuración</button>{!data.user.isDemo && <button type="button" onClick={() => void returnToDemo()}><LogOut size={17} /> Cerrar sesión</button>}</div>}</div>
+          <div className="popover-anchor"><button type="button" className="avatar-button" onClick={() => { setAccountOpen(!accountOpen); setNoticesOpen(false); }} aria-label="Abrir cuenta" title={data.user.name}>{getInitials(data.user.name)}</button>{accountOpen && <div className="popover account-popover"><div className="account-identity"><span className="account-avatar">{getInitials(data.user.name)}</span><div><strong>{data.user.name}</strong><small>{data.user.email}</small></div></div>{data.user.isDemo && <div className="demo-notice">Estás explorando una demo compartida. Crea una cuenta para tener tu espacio privado.</div>}<button type="button" onClick={() => { setAccountOpen(false); setModal({ kind: "auth", mode: data.user.isDemo ? "register" : "login" }); }}><UserRound size={17} /> {data.user.isDemo ? "Crear mi cuenta" : "Cambiar de cuenta"}</button><button type="button" onClick={() => { setAccountOpen(false); setModal({ kind: "settings" }); }}><Settings size={17} /> Configuración</button>{!data.user.isDemo && <button type="button" onClick={() => void logout()}><LogOut size={17} /> Cerrar sesión</button>}</div>}</div>
         </div>
       </header>
 

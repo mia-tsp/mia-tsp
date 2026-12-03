@@ -1,13 +1,17 @@
 import Dashboard from "@/components/dashboard";
+import AuthPage from "@/components/auth-page";
 import { getCurrentUser } from "@/lib/auth";
-import { ensureDemoData, getWorkspace } from "@/lib/workspace";
+import { DEMO_EMAIL, getWorkspace } from "@/lib/workspace";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ invitar?: string | string[] }> }) {
   const currentUser = await getCurrentUser();
-  const user = currentUser ?? await ensureDemoData();
-  const workspace = await getWorkspace(user);
+  if (!currentUser || currentUser.email === DEMO_EMAIL) {
+    const query = await searchParams;
+    return <AuthPage invitationNotice={Boolean(query.invitar)} />;
+  }
 
-  return <Dashboard initialData={workspace} initiallyAuthenticated={Boolean(currentUser)} />;
+  const workspace = await getWorkspace(currentUser);
+  return <Dashboard initialData={workspace} />;
 }

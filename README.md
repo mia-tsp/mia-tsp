@@ -23,7 +23,7 @@ Organiza tus tareas, sincroniza tus conjuntos y planifica tu agenda. Interfaz re
 2. Configura `.env` a partir de `.env.example`. Durante desarrollo puedes usar una base PostgreSQL local; en producción configura la URL del **Session pooler de Supabase** con SSL.
 3. Aplica el esquema: `npx drizzle-kit push` (usa `DIRECT_URL` si está definida; en caso contrario `DATABASE_URL`).
 4. Inicia: `npm run dev`.
-5. Abre la aplicación y explora el modo demo, o crea una cuenta propia para mantener un espacio privado.
+5. Abre la aplicación para iniciar sesión o crear una cuenta y acceder a tu espacio privado.
 
 ### Despliegue con contenedor
 
