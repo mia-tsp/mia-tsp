@@ -6,7 +6,7 @@ Organiza tus tareas, sincroniza tus conjuntos y planifica tu agenda. Interfaz re
 
 - **Proyectos** que agrupan conjuntos de tareas: crear, editar, eliminar y ver cuántos conjuntos y tareas contienen.
 - Invitaciones **a nivel de proyecto** con permiso de edición o solo lectura: el permiso se hereda por todos los conjuntos y tareas del proyecto. Se mantiene además la invitación individual a un conjunto concreto.
-- Conjuntos personales y compartidos; crear, editar, eliminar y ver el número de tareas.
+- Conjuntos personales y compartidos con título y descripción; crear, editar, eliminar y ver el número de tareas.
 - Tareas con descripción, fechas de inicio y límite, prioridad, estado y subtareas.
 - Vistas de lista, calendario mensual, Kanban (arrastrar tareas), cronograma semanal y estadísticas, todas basadas en los mismos datos.
 - Seleccionar un día del calendario muestra su agenda en el panel izquierdo; al navegar entre meses se muestra la agenda del mes visible.

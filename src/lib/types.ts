@@ -36,6 +36,7 @@ export type TaskSet = {
   id: string;
   projectId: string;
   name: string;
+  description: string;
   color: string;
   ownerId: string;
   role: Role;

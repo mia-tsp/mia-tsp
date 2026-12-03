@@ -271,6 +271,7 @@ export async function getWorkspace(user: typeof users.$inferSelect): Promise<Wor
       id: set.id,
       projectId: set.projectId,
       name: set.name,
+      description: set.description,
       color: set.color,
       ownerId: set.ownerId,
       role,

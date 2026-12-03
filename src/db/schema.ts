@@ -63,6 +63,7 @@ export const taskSets = pgTable("mia_task_sets", {
   projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
   ownerId: uuid("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
+  description: text("description").notNull().default(""),
   color: varchar("color", { length: 16 }).notNull().default("#17c988"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

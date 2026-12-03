@@ -208,6 +208,7 @@ export async function POST(request: Request) {
         projectId,
         ownerId: user.id,
         name: text(body.name, 80, "El nombre"),
+        description: optionalText(body.description, 280),
         color: colorValue(body.color),
       }).returning();
       await touchProject(projectId);
@@ -217,6 +218,7 @@ export async function POST(request: Request) {
       await requireSetManagement(user.id, setId);
       await db.update(taskSets).set({
         name: text(body.name, 80, "El nombre"),
+        description: optionalText(body.description, 280),
         color: colorValue(body.color),
         updatedAt: new Date(),
       }).where(eq(taskSets.id, setId));

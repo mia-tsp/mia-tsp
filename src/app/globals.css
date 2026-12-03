@@ -177,6 +177,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .heading-icon { width: 47px; height: 47px; flex: 0 0 auto; border-radius: 11px; background: color-mix(in srgb, var(--heading-color) 14%, transparent); color: var(--heading-color); display: grid; place-items: center; }
 .title-line h1 { margin: 0; font-size: clamp(24px, 2.4vw, 30px); font-weight: 720; letter-spacing: -.05em; line-height: 1.13; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .title-line p { margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.3; display: flex; align-items: center; gap: 10px; }
+.title-line .set-description { display: block; max-width: 620px; line-height: 1.45; }
 .viewer-badge { color: var(--blue); background: var(--blue-soft); padding: 3px 6px; border-radius: 5px; font-size: 10px; white-space: nowrap; }
 .heading-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; padding-bottom: 2px; }
 .primary-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid transparent; background: linear-gradient(150deg, #1acc88, #09ae6b); color: #fff; font-size: 12px; font-weight: 700; box-shadow: 0 5px 14px rgba(7, 177, 102, .14); transition: transform .17s, filter .17s, box-shadow .17s; white-space: nowrap; }
