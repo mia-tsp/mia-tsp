@@ -6,7 +6,10 @@ import {
   LockKeyhole, Mail, Plus, Search, Settings2, ShieldCheck, Sparkles, Trash2,
   UserPlus, X,
 } from "lucide-react";
-import { PALETTE, type Project, type Status, type Task, type TaskSet, type Workspace } from "@/lib/types";
+import {
+  PALETTE, readRecentTaskLocations, rememberRecentTaskLocation, type Project,
+  type RecentTaskLocations, type Status, type Task, type TaskSet, type Workspace,
+} from "@/lib/types";
 
 export type ModalState =
   | { kind: "task"; taskId?: string; defaultSetId?: string; defaultDate?: string; defaultStatus?: Status }
@@ -101,13 +104,30 @@ function QuickTaskDialog({ data, onClose, perform }: { data: Workspace; onClose:
   const [setId, setSetId] = useState("");
   const [projectSearch, setProjectSearch] = useState("");
   const [setSearch, setSetSearch] = useState("");
+  const [recentLocations, setRecentLocations] = useState<RecentTaskLocations>(() => readRecentTaskLocations(data.user.id));
   const editableSets = data.sets.filter((item) => item.role !== "viewer");
-  const availableProjects = data.projects
-    .filter((project) => editableSets.some((item) => item.projectId === project.id))
+  const editableProjects = data.projects.filter((project) => editableSets.some((item) => item.projectId === project.id));
+  const latestCreatedProject = editableProjects.reduce<Project | undefined>((latest, project) => !latest || project.createdAt > latest.createdAt ? project : latest, undefined);
+  const recentProjects = recentLocations.projectIds.map((id) => editableProjects.find((project) => project.id === id)).filter((project): project is Project => Boolean(project)).slice(0, 2);
+  const projectShortcuts = recentProjects.map((project) => ({ project, recent: true, latest: project.id === latestCreatedProject?.id }));
+  if (latestCreatedProject && !projectShortcuts.some(({ project }) => project.id === latestCreatedProject.id)) {
+    projectShortcuts.push({ project: latestCreatedProject, recent: false, latest: true });
+  }
+  const shortcutProjectIds = new Set(projectShortcuts.map(({ project }) => project.id));
+  const availableProjects = editableProjects
     .filter((project) => `${project.name} ${project.description}`.toLocaleLowerCase("es").includes(projectSearch.trim().toLocaleLowerCase("es")));
   const selectedProject = data.projects.find((item) => item.id === projectId);
   const projectSets = editableSets.filter((item) => item.projectId === projectId);
-  const availableSets = projectSets.filter((item) => `${item.name} ${item.description}`.toLocaleLowerCase("es").includes(setSearch.trim().toLocaleLowerCase("es")));
+  const latestCreatedSet = projectSets.reduce<TaskSet | undefined>((latest, set) => !latest || set.createdAt > latest.createdAt ? set : latest, undefined);
+  const recentSets = recentLocations.setIds.map((id) => projectSets.find((set) => set.id === id)).filter((set): set is TaskSet => Boolean(set)).slice(0, 2);
+  const setShortcuts = recentSets.map((set) => ({ set, recent: true, latest: set.id === latestCreatedSet?.id }));
+  if (latestCreatedSet && !setShortcuts.some(({ set }) => set.id === latestCreatedSet.id)) {
+    setShortcuts.push({ set: latestCreatedSet, recent: false, latest: true });
+  }
+  const shortcutSetIds = new Set(setShortcuts.map(({ set }) => set.id));
+  const availableSets = projectSets.filter((set) => `${set.name} ${set.description}`.toLocaleLowerCase("es").includes(setSearch.trim().toLocaleLowerCase("es")));
+  const searchProjects = availableProjects.filter((project) => !shortcutProjectIds.has(project.id));
+  const searchSets = availableSets.filter((set) => !shortcutSetIds.has(set.id));
   const selectedSet = projectSets.find((item) => item.id === setId);
   const stepIndex = step === "project" ? 0 : step === "set" ? 1 : 2;
   const titles = ["Elige un proyecto", "Elige un conjunto", "Crea tu tarea"];
@@ -125,25 +145,42 @@ function QuickTaskDialog({ data, onClose, perform }: { data: Workspace; onClose:
     </div>
     {step === "project" && <div className="quick-picker">
       <label className="quick-search"><Search size={17} /><input autoFocus type="search" value={projectSearch} onChange={(event) => setProjectSearch(event.target.value)} placeholder="Buscar proyecto..." aria-label="Buscar proyecto" /></label>
-      <div className="quick-choice-list">
-        {availableProjects.map((project) => {
+      {projectShortcuts.length > 0 && <div className="quick-shortcuts"><span className="quick-section-label">ACCESOS RÁPIDOS</span><div className="quick-shortcut-list">
+        {projectShortcuts.map(({ project, recent, latest }) => {
           const count = editableSets.filter((item) => item.projectId === project.id).length;
-          return <button type="button" className="quick-choice" key={project.id} onClick={() => { setProjectId(project.id); setSetId(""); setSetSearch(""); setStep("set"); }}>
+          return <button type="button" className="quick-choice" key={`shortcut-${project.id}`} onClick={() => { setRecentLocations(rememberRecentTaskLocation(data.user.id, "project", project.id)); setProjectId(project.id); setSetId(""); setSetSearch(""); setStep("set"); }}>
+            <span className="quick-choice-icon" style={{ backgroundColor: `${project.color}20`, color: project.color }}><FolderKanban size={19} /></span>
+            <span className="quick-choice-copy"><strong>{project.name}</strong><small>{count} {count === 1 ? "conjunto editable" : "conjuntos editables"}</small><span className="quick-choice-tags">{recent && <i className="recent">Usado recientemente</i>}{latest && <i className="latest">Último creado</i>}</span></span><ArrowRight size={17} />
+          </button>;
+        })}
+      </div></div>}
+      <div className="quick-choice-list">
+        {searchProjects.map((project) => {
+          const count = editableSets.filter((item) => item.projectId === project.id).length;
+          return <button type="button" className="quick-choice" key={project.id} onClick={() => { setRecentLocations(rememberRecentTaskLocation(data.user.id, "project", project.id)); setProjectId(project.id); setSetId(""); setSetSearch(""); setStep("set"); }}>
             <span className="quick-choice-icon" style={{ backgroundColor: `${project.color}20`, color: project.color }}><FolderKanban size={19} /></span>
             <span className="quick-choice-copy"><strong>{project.name}</strong><small>{count} {count === 1 ? "conjunto editable" : "conjuntos editables"}</small></span><ArrowRight size={17} />
           </button>;
         })}
-        {availableProjects.length === 0 && <div className="quick-empty">{data.projects.length ? "No encontramos proyectos que coincidan con tu búsqueda." : "Aún no tienes proyectos con conjuntos editables."}</div>}
+        {searchProjects.length === 0 && projectShortcuts.length === 0 && <div className="quick-empty">{data.projects.length ? "No encontramos proyectos que coincidan con tu búsqueda." : "Aún no tienes proyectos con conjuntos editables."}</div>}
       </div>
     </div>}
     {step === "set" && selectedProject && <div className="quick-picker">
       <label className="quick-search"><Search size={17} /><input autoFocus type="search" value={setSearch} onChange={(event) => setSetSearch(event.target.value)} placeholder={`Buscar en ${selectedProject.name}...`} aria-label="Buscar conjunto de tareas" /></label>
+      {setShortcuts.length > 0 && <div className="quick-shortcuts"><span className="quick-section-label">ACCESOS RÁPIDOS</span><div className="quick-shortcut-list">
+        {setShortcuts.map(({ set, recent, latest }) => {
+          return <button type="button" className="quick-choice" key={`shortcut-${set.id}`} onClick={() => { setRecentLocations(rememberRecentTaskLocation(data.user.id, "set", set.id)); setSetId(set.id); setStep("task"); }}>
+            <span className="quick-choice-icon" style={{ backgroundColor: `${set.color}20`, color: set.color }}><Layers3 size={19} /></span>
+            <span className="quick-choice-copy"><strong>{set.name}</strong><small>{set.taskCount} {set.taskCount === 1 ? "tarea" : "tareas"}</small><span className="quick-choice-tags">{recent && <i className="recent">Usado recientemente</i>}{latest && <i className="latest">Último creado</i>}</span></span><ArrowRight size={17} />
+          </button>;
+        })}
+      </div></div>}
       <div className="quick-choice-list">
-        {availableSets.map((set) => <button type="button" className="quick-choice" key={set.id} onClick={() => { setSetId(set.id); setStep("task"); }}>
+        {searchSets.map((set) => <button type="button" className="quick-choice" key={set.id} onClick={() => { setRecentLocations(rememberRecentTaskLocation(data.user.id, "set", set.id)); setSetId(set.id); setStep("task"); }}>
           <span className="quick-choice-icon" style={{ backgroundColor: `${set.color}20`, color: set.color }}><Layers3 size={19} /></span>
           <span className="quick-choice-copy"><strong>{set.name}</strong><small>{set.taskCount} {set.taskCount === 1 ? "tarea" : "tareas"} · {set.description || "Conjunto de tareas"}</small></span><ArrowRight size={17} />
         </button>)}
-        {availableSets.length === 0 && <div className="quick-empty">{projectSets.length ? "No encontramos conjuntos que coincidan con tu búsqueda." : "Este proyecto aún no tiene conjuntos editables."}</div>}
+        {searchSets.length === 0 && setShortcuts.length === 0 && <div className="quick-empty">{projectSets.length ? "No encontramos conjuntos que coincidan con tu búsqueda." : "Este proyecto aún no tiene conjuntos editables."}</div>}
       </div>
       <div className="quick-picker-footer"><button type="button" className="quick-back-button" onClick={() => setStep("project")}><ChevronLeft size={16} /> Cambiar proyecto</button></div>
     </div>}

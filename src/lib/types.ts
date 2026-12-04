@@ -24,6 +24,7 @@ export type Project = {
   name: string;
   description: string;
   color: string;
+  createdAt: string;
   ownerId: string;
   role: Role;
   setCount: number;
@@ -38,6 +39,7 @@ export type TaskSet = {
   name: string;
   description: string;
   color: string;
+  createdAt: string;
   ownerId: string;
   role: Role;
   taskCount: number;
@@ -82,6 +84,52 @@ export type Workspace = {
   tasks: Task[];
   notifications: Notice[];
 };
+
+export type RecentTaskLocations = {
+  projectIds: string[];
+  setIds: string[];
+};
+
+const recentTaskLocationsKey = (userId: string) => `mia-tsp-quick-task-recent-${userId}`;
+const emptyRecentTaskLocations = (): RecentTaskLocations => ({ projectIds: [], setIds: [] });
+
+export function readRecentTaskLocations(userId: string): RecentTaskLocations {
+  if (typeof window === "undefined") return emptyRecentTaskLocations();
+  let saved: string | null;
+  try {
+    saved = window.localStorage.getItem(recentTaskLocationsKey(userId));
+  } catch (error) {
+    console.error("No se pudieron leer los accesos rápidos recientes.", error);
+    return emptyRecentTaskLocations();
+  }
+  if (!saved) return emptyRecentTaskLocations();
+  try {
+    const parsed: unknown = JSON.parse(saved);
+    if (!parsed || typeof parsed !== "object") return emptyRecentTaskLocations();
+    const locations = parsed as Record<string, unknown>;
+    return {
+      projectIds: Array.isArray(locations.projectIds) ? locations.projectIds.filter((id): id is string => typeof id === "string") : [],
+      setIds: Array.isArray(locations.setIds) ? locations.setIds.filter((id): id is string => typeof id === "string") : [],
+    };
+  } catch {
+    console.error("No se pudieron interpretar los accesos rápidos recientes.");
+    return emptyRecentTaskLocations();
+  }
+}
+
+export function rememberRecentTaskLocation(userId: string, kind: "project" | "set", id: string): RecentTaskLocations {
+  const current = readRecentTaskLocations(userId);
+  const key = kind === "project" ? "projectIds" : "setIds";
+  const updated = { ...current, [key]: [id, ...current[key].filter((previous) => previous !== id)].slice(0, 20) };
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(recentTaskLocationsKey(userId), JSON.stringify(updated));
+    } catch (error) {
+      console.error("No se pudieron guardar los accesos rápidos recientes.", error);
+    }
+  }
+  return updated;
+}
 
 export const PALETTE = ["#16c784", "#d9c738", "#9777f3", "#44a9ed", "#ef9b54", "#e9798e"];
 

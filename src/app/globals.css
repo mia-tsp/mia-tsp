@@ -458,6 +458,14 @@ html[data-theme="light"] .priority-low { color: var(--accent-text); background: 
 .quick-choice-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 5px; }
 .quick-choice-copy strong { overflow: hidden; color: var(--text); font-size: 13.5px; font-weight: 670; text-overflow: ellipsis; white-space: nowrap; }
 .quick-choice-copy small { overflow: hidden; color: var(--faint); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+.quick-shortcuts { margin-top: 16px; }
+.quick-section-label { color: var(--faint); font-size: 10px; font-weight: 750; letter-spacing: .12em; }
+.quick-shortcut-list { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+.quick-shortcut-list .quick-choice { min-height: 73px; }
+.quick-choice-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.quick-choice-tags i { padding: 2px 6px; border-radius: 5px; font-size: 9.5px; font-style: normal; font-weight: 650; }
+.quick-choice-tags .recent { color: var(--muted); background: var(--surface); }
+.quick-choice-tags .latest { color: var(--accent-text); background: var(--accent-faint); }
 .quick-empty { padding: 27px 14px; color: var(--muted); font-size: 13px; line-height: 1.5; text-align: center; }
 .quick-picker-footer { display: flex; justify-content: flex-start; padding-top: 13px; margin-top: 10px; border-top: 1px solid var(--border-soft); }
 .quick-back-button { display: inline-flex; align-items: center; gap: 5px; padding: 4px 0; border: 0; color: var(--muted); background: transparent; font-size: 12.5px; }

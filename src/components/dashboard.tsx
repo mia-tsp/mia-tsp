@@ -11,7 +11,10 @@ import {
 } from "lucide-react";
 import ModalHost, { type ModalState } from "@/components/modals";
 import { CalendarView, EmptyState, KanbanView, ListView, StatsView, TimelineView } from "@/components/views";
-import { addDays, formatDate, getInitials, localISO, type Project, type Status, type Task, type TaskSet, type View, type Workspace } from "@/lib/types";
+import {
+  addDays, formatDate, getInitials, localISO, rememberRecentTaskLocation,
+  type Project, type Status, type Task, type TaskSet, type View, type Workspace,
+} from "@/lib/types";
 import logo from "../../img/logo/Logo brillante Mia TSP con órbita violeta.png";
 
 const views = [
@@ -184,6 +187,7 @@ export default function Dashboard({ initialData }: { initialData: Workspace }) {
   }
 
   function selectProject(projectId: string) {
+    rememberRecentTaskLocation(data.user.id, "project", projectId);
     setSelectedSetId(null);
     setSelectedProjectId(projectId);
     setExpandedProjects((current) => current.includes(projectId) ? current : [...current, projectId]);
@@ -191,6 +195,8 @@ export default function Dashboard({ initialData }: { initialData: Workspace }) {
   }
 
   function selectSet(set: TaskSet) {
+    rememberRecentTaskLocation(data.user.id, "project", set.projectId);
+    rememberRecentTaskLocation(data.user.id, "set", set.id);
     setSelectedSetId(set.id);
     setSelectedProjectId(set.projectId);
     setExpandedProjects((current) => current.includes(set.projectId) ? current : [...current, set.projectId]);
@@ -204,6 +210,8 @@ export default function Dashboard({ initialData }: { initialData: Workspace }) {
   function openNewTask(defaultStatus?: Status) {
     const target = selectedSet && selectedSet.role !== "viewer" ? selectedSet : editableSets[0];
     if (!target) { showToast("Necesitas un conjunto editable para crear tareas.", "error"); return; }
+    rememberRecentTaskLocation(data.user.id, "project", target.projectId);
+    rememberRecentTaskLocation(data.user.id, "set", target.id);
     setModal({ kind: "task", defaultSetId: target.id, defaultDate: view === "calendar" ? selectedDay ?? undefined : undefined, defaultStatus });
   }
 
