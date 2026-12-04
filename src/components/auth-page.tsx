@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Download, Eye, EyeOff } from "lucide-react";
 import logo from "../../img/logo/Logo brillante Mia TSP con órbita violeta.png";
 
 export default function AuthPage({ invitationNotice }: { invitationNotice: boolean }) {
@@ -63,7 +63,8 @@ export default function AuthPage({ invitationNotice }: { invitationNotice: boole
           {error && <p className="form-error" role="alert">{error}</p>}
           <button type="submit" className="primary-button auth-submit" disabled={saving}>{saving ? "Un momento..." : mode === "register" ? "Crear mi cuenta" : "Entrar a mi espacio"}<ArrowRight size={17} /></button>
         </form>
-        <p className="auth-footer-note">Tu sesión se mantiene mientras no cierres el navegador o borres los datos del sitio.</p>
+        <a className="secondary-button auth-download" href="/mia-tsp.apk" download="Mia-TSP.apk"><Download size={16} /> Descargar app para Android</a>
+        <p className="auth-footer-note">Tu sesión permanece al cerrar y volver a abrir la app. Puedes cerrarla desde tu cuenta.</p>
       </section>
     </main>
   );

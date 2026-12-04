@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.miatsp.app",
+      "sha256_cert_fingerprints": [
+        "99:B6:06:8A:25:5E:D6:E8:94:6E:3B:8A:5C:6F:A4:75:5D:F5:67:EE:8E:EB:9F:99:0E:00:68:43:A4:A9:F7:68"
+      ]
+    }
+  }
+]

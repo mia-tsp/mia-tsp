@@ -12,6 +12,13 @@ coverage/
 .turbo/
 .vercel/
 
+# Android build output and local signing material
+android/.gradle/
+android/app/build/
+android/signing/
+android/app-release-*.apk
+android/app-release-*.aab
+
 # Environment files
 .env
 .env.*
