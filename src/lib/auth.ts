@@ -7,7 +7,7 @@ import { eq, gt, and } from "drizzle-orm";
 
 const scrypt = promisify(scryptCallback);
 const COOKIE = "mia_tsp_session";
-// No time-based timeout: the session only ends when the browser session or site data is cleared.
+// Keep the browser cookie alive for the same period as its database session.
 const TEN_YEARS = 60 * 60 * 24 * 365 * 10;
 
 function tokenHash(token: string) {
@@ -36,12 +36,12 @@ export async function createSession(userId: string) {
     tokenHash: tokenHash(token),
     expiresAt: new Date(Date.now() + TEN_YEARS * 1000),
   });
-  // Session cookie: no Max-Age, so it survives until the browser is closed or cache is cleared.
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
+    maxAge: TEN_YEARS,
   });
 }
 

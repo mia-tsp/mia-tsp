@@ -11,7 +11,7 @@ Organiza tus tareas, sincroniza tus conjuntos y planifica tu agenda. Interfaz re
 - Vistas de lista, calendario mensual, Kanban (arrastrar tareas), cronograma semanal y estadísticas, todas basadas en los mismos datos.
 - Seleccionar un día del calendario muestra su agenda en el panel izquierdo; al navegar entre meses se muestra la agenda del mes visible.
 - Cuentas con contraseña cifrada y sesiones mediante cookies HTTP-only. Demo compartida accesible sin registro.
-- **Sesión persistente sin caducidad por tiempo**: la cookie es de sesión del navegador, así que solo se pierde al cerrar el navegador o borrar los datos del sitio.
+- **Sesión persistente hasta diez años**: cerrar y volver a abrir la app no cierra la sesión. Solo termina al cerrar sesión manualmente, borrar los datos del sitio o alcanzar su vencimiento.
 - Invitaciones por correo con enlace para compartir. Un usuario existente obtiene acceso de inmediato; otro lo recibe al registrarse o entrar con **el mismo correo**. No se envían emails automáticamente.
 - Permisos **por conjunto**: propietario, editor o solo lectura. Cada operación se comprueba también en la API.
 - Sincronización inmediata entre vistas, SSE entre sesiones del mismo servicio, BroadcastChannel entre pestañas y actualización periódica como respaldo.

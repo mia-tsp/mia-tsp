@@ -21,6 +21,7 @@ ENV HOSTNAME=0.0.0.0
 RUN addgroup -S mia && adduser -S mia -G mia
 COPY --from=builder --chown=mia:mia /app/.next/standalone ./
 COPY --from=builder --chown=mia:mia /app/.next/static ./.next/static
+COPY --from=builder --chown=mia:mia /app/public ./public
 USER mia
 EXPOSE 3000
 CMD ["node", "server.js"]
