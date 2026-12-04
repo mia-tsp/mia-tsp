@@ -6,7 +6,7 @@ import Image from "next/image";
 import {
   AlignLeft, ArrowLeft, BarChart3, Bell, CalendarDays, Check, CheckCheck,
   ChevronDown, ChevronRight, CircleHelp, Clock3, Columns3, FolderKanban, List,
-  LogOut, Menu, Moon, MoreHorizontal, PanelLeft, Plus, Search, Settings, Share2,
+  Download, LogOut, Menu, Moon, MoreHorizontal, PanelLeft, Plus, Search, Settings, Share2,
   Sparkles, Sun, Trash2, UserRound, Users, X,
 } from "lucide-react";
 import ModalHost, { type ModalState } from "@/components/modals";
@@ -35,6 +35,11 @@ const viewSubtitles: Record<View, string> = {
 
 type Toast = { id: number; message: string; kind: "success" | "error" };
 
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+};
+
 export default function Dashboard({ initialData }: { initialData: Workspace }) {
   const router = useRouter();
   const [data, setData] = useState<Workspace>(initialData);
@@ -58,6 +63,8 @@ export default function Dashboard({ initialData }: { initialData: Workspace }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
   const [inviteNotice, setInviteNotice] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
+  const [appInstalled, setAppInstalled] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const channelRef = useRef<BroadcastChannel | null>(null);
 
@@ -89,6 +96,27 @@ export default function Dashboard({ initialData }: { initialData: Workspace }) {
     }
   }, []);
   useEffect(() => { document.documentElement.dataset.theme = theme; window.localStorage.setItem("mia-tsp-theme", theme); }, [theme]);
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      setAppInstalled(window.matchMedia("(display-mode: standalone)").matches);
+    });
+    function onBeforeInstallPrompt(event: Event) {
+      event.preventDefault();
+      setInstallPrompt(event as InstallPromptEvent);
+    }
+    function onAppInstalled() {
+      setAppInstalled(true);
+      setInstallPrompt(null);
+    }
+    window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+    window.addEventListener("appinstalled", onAppInstalled);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+      window.removeEventListener("appinstalled", onAppInstalled);
+    };
+  }, []);
 
   useEffect(() => {
     const channel = new BroadcastChannel("mia-tsp-workspace");
@@ -154,6 +182,23 @@ export default function Dashboard({ initialData }: { initialData: Workspace }) {
       router.refresh();
     } catch {
       showToast("No hay conexión. Inténtalo de nuevo.", "error");
+    }
+  }
+
+  async function installApp() {
+    setAccountOpen(false);
+    if (!installPrompt) {
+      showToast("En Android, abre esta página en Chrome, toca ⋮ y elige «Instalar aplicación» o «Añadir a pantalla de inicio».");
+      return;
+    }
+    try {
+      await installPrompt.prompt();
+      const { outcome } = await installPrompt.userChoice;
+      setInstallPrompt(null);
+      if (outcome === "accepted") showToast("La instalación de Mia TSP está en curso.");
+    } catch {
+      setInstallPrompt(null);
+      showToast("No se pudo abrir la instalación. Inténtalo desde el menú ⋮ de Chrome.", "error");
     }
   }
 
@@ -270,7 +315,7 @@ export default function Dashboard({ initialData }: { initialData: Workspace }) {
         <div className="global-search"><Search size={18} /><input ref={searchRef} type="search" value={search} onChange={(event) => { setSearch(event.target.value); setShowAll(false); }} placeholder="Buscar tareas..." aria-label="Buscar tareas" />{search ? <button type="button" className="clear-search" onClick={() => setSearch("")} aria-label="Borrar búsqueda"><X size={16} /></button> : <span className="search-shortcut">⌘ K</span>}</div>
         <div className="header-actions"><span className="header-date"><CalendarDays size={16} /> {new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long" }).format(new Date())}</span><button type="button" className="quick-task-trigger" aria-label="Crear tarea rápida" title="Tarea rápida" onClick={() => { setNoticesOpen(false); setAccountOpen(false); setModal({ kind: "quick-task" }); }}><Sparkles size={16} /><span>Tarea rápida</span></button><span className="header-separator" /><button type="button" className="header-icon" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "Activar modo claro" : "Activar modo oscuro"} title="Cambiar tema">{theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}</button>
           <div className="popover-anchor"><button type="button" className={`header-icon ${noticesOpen ? "pressed" : ""}`} onClick={() => { setNoticesOpen(!noticesOpen); setAccountOpen(false); }} aria-label="Notificaciones"><Bell size={19} />{unreadCount > 0 && <span className="notification-dot" />}</button>{noticesOpen && <div className="popover notification-popover"><div className="popover-heading"><strong>Notificaciones</strong>{unreadCount > 0 && <button type="button" onClick={() => { void perform("notification.readAll", {}); setNoticesOpen(false); }}><CheckCheck size={15} /> Marcar leídas</button>}</div>{data.notifications.length ? <div className="notice-list">{data.notifications.slice(0, 8).map((notice) => <button key={notice.id} type="button" className={`notice-item ${notice.read ? "" : "unread"}`} onClick={() => { if (!notice.read) void perform("notification.read", { notificationId: notice.id }); setNoticesOpen(false); }}><span className="notice-icon"><Bell size={15} /></span><span><strong>{notice.title}</strong><small>{notice.message}</small><time>{new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short" }).format(new Date(notice.createdAt))}</time></span></button>)}</div> : <div className="popover-empty">No hay notificaciones por ahora.</div>}</div>}</div>
-          <div className="popover-anchor"><button type="button" className="avatar-button" onClick={() => { setAccountOpen(!accountOpen); setNoticesOpen(false); }} aria-label="Abrir cuenta" title={data.user.name}>{getInitials(data.user.name)}</button>{accountOpen && <div className="popover account-popover"><div className="account-identity"><span className="account-avatar">{getInitials(data.user.name)}</span><div><strong>{data.user.name}</strong><small>{data.user.email}</small></div></div>{data.user.isDemo && <div className="demo-notice">Estás explorando una demo compartida. Crea una cuenta para tener tu espacio privado.</div>}<button type="button" onClick={() => { setAccountOpen(false); setModal({ kind: "auth", mode: data.user.isDemo ? "register" : "login" }); }}><UserRound size={17} /> {data.user.isDemo ? "Crear mi cuenta" : "Cambiar de cuenta"}</button><button type="button" onClick={() => { setAccountOpen(false); setModal({ kind: "settings" }); }}><Settings size={17} /> Configuración</button>{!data.user.isDemo && <button type="button" onClick={() => void logout()}><LogOut size={17} /> Cerrar sesión</button>}</div>}</div>
+          <div className="popover-anchor"><button type="button" className="avatar-button" onClick={() => { setAccountOpen(!accountOpen); setNoticesOpen(false); }} aria-label="Abrir cuenta" title={data.user.name}>{getInitials(data.user.name)}</button>{accountOpen && <div className="popover account-popover"><div className="account-identity"><span className="account-avatar">{getInitials(data.user.name)}</span><div><strong>{data.user.name}</strong><small>{data.user.email}</small></div></div>{data.user.isDemo && <div className="demo-notice">Estás explorando una demo compartida. Crea una cuenta para tener tu espacio privado.</div>}<button type="button" onClick={() => { setAccountOpen(false); setModal({ kind: "auth", mode: data.user.isDemo ? "register" : "login" }); }}><UserRound size={17} /> {data.user.isDemo ? "Crear mi cuenta" : "Cambiar de cuenta"}</button><button type="button" onClick={() => void installApp()} disabled={appInstalled}><Download size={17} /> {appInstalled ? "App instalada" : "Instalar app en Android"}</button><button type="button" onClick={() => { setAccountOpen(false); setModal({ kind: "settings" }); }}><Settings size={17} /> Configuración</button>{!data.user.isDemo && <button type="button" onClick={() => void logout()}><LogOut size={17} /> Cerrar sesión</button>}</div>}</div>
         </div>
       </header>
 

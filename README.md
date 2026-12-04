@@ -16,6 +16,7 @@ Organiza tus tareas, sincroniza tus conjuntos y planifica tu agenda. Interfaz re
 - Permisos **por conjunto**: propietario, editor o solo lectura. Cada operación se comprueba también en la API.
 - Sincronización inmediata entre vistas, SSE entre sesiones del mismo servicio, BroadcastChannel entre pestañas y actualización periódica como respaldo.
 - Notificaciones dentro de la aplicación. Upstash Redis opcional para limitación de intentos de autenticación y contadores de cambios.
+- Aplicación web instalable en Android desde Chrome: usa **Instalar app en Android** en el menú de cuenta o el menú ⋮ del navegador. La instalación requiere acceder al sitio por HTTPS.
 
 ## Poner en marcha
 
