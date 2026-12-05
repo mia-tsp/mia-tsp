@@ -47,7 +47,9 @@ public class LauncherActivity
         // Get the original launch Url.
         Uri uri = super.getLaunchingUrl();
 
-        
+        if (!"1".equals(uri.getQueryParameter("androidApp"))) {
+            uri = uri.buildUpon().appendQueryParameter("androidApp", "1").build();
+        }
 
         return uri;
     }

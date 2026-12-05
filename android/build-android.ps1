@@ -11,15 +11,16 @@ $env:BUBBLEWRAP_KEYSTORE_PASSWORD = $password
 $env:BUBBLEWRAP_KEY_PASSWORD = $password
 
 try {
-  docker run --rm --interactive `
+  docker run --rm `
     --mount "type=bind,source=$projectRoot,target=/workspace" `
     --mount "type=volume,source=mia-tsp-bubblewrap-sdk,target=/root/.bubblewrap/android_sdk" `
     --mount "type=volume,source=mia-tsp-gradle-cache,target=/root/.gradle" `
     --workdir /workspace/android `
+    --env ANDROID_HOME=/root/.bubblewrap/android_sdk `
     --env BUBBLEWRAP_KEYSTORE_PASSWORD `
     --env BUBBLEWRAP_KEY_PASSWORD `
     --entrypoint sh ghcr.io/googlechromelabs/bubblewrap:latest `
-    -lc "bubblewrap update --manifest=/workspace/android/twa-manifest.json --skipVersionUpgrade && yes | bubblewrap build --manifest=/workspace/android/twa-manifest.json --directory=/workspace/android"
+    -lc "./gradlew --no-daemon :app:assembleRelease && rm -f /workspace/android/app-release-aligned.apk /workspace/android/app-release-signed.apk && /root/.bubblewrap/android_sdk/build-tools/36.1.0/zipalign -f -p 4 /workspace/android/app/build/outputs/apk/release/app-release-unsigned.apk /workspace/android/app-release-aligned.apk && /root/.bubblewrap/android_sdk/build-tools/36.1.0/apksigner sign --ks /workspace/android/signing/mia-tsp-release.keystore --ks-key-alias mia-tsp --ks-pass env:BUBBLEWRAP_KEYSTORE_PASSWORD --key-pass env:BUBBLEWRAP_KEY_PASSWORD --out /workspace/android/app-release-signed.apk /workspace/android/app-release-aligned.apk && /root/.bubblewrap/android_sdk/build-tools/36.1.0/apksigner verify --verbose /workspace/android/app-release-signed.apk"
   if ($LASTEXITCODE -ne 0) {
     throw "Bubblewrap could not build the signed Android APK."
   }

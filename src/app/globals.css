@@ -114,6 +114,14 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .account-identity strong { font-size: 13.8px; }
 .account-identity small { font-size: 12.6px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; }
 .demo-notice { margin: 7px 7px 8px; padding: 10px; background: var(--accent-faint); border: 1px solid var(--accent-soft); border-radius: 8px; font-size: 12.6px; line-height: 1.5; color: var(--muted); }
+.pin-setup-backdrop { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 20px; background: rgba(5, 7, 10, .78); backdrop-filter: blur(9px); }
+.pin-setup-dialog { width: min(100%, 410px); padding: 30px; border: 1px solid var(--border); border-radius: 20px; background: linear-gradient(145deg, var(--panel-alt), var(--panel)); box-shadow: 0 28px 90px rgba(0, 0, 0, .45); text-align: center; animation: pop-in .2s ease-out; }
+.pin-setup-icon { width: 54px; height: 54px; margin: 0 auto 17px; display: grid; place-items: center; border: 1px solid rgba(0, 232, 135, .45); border-radius: 50%; color: #00c978; background: rgba(0, 232, 135, .1); box-shadow: 0 0 28px rgba(0, 232, 135, .12); }
+.pin-setup-dialog h2 { margin: 10px 0 9px; font-size: 23px; letter-spacing: -.04em; }
+.pin-setup-dialog p { margin: 0 0 22px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.pin-setup-dialog > .primary-button { width: 100%; text-decoration: none; }
+.pin-setup-later { display: block; margin: 14px auto 0; padding: 8px 12px; border: 0; background: transparent; color: var(--faint); font-size: 13px; }
+.pin-setup-later:hover { color: var(--text); }
 
 .app-body { flex: 1; display: grid; grid-template-columns: 254px minmax(0, 1fr) 240px; min-height: calc(100vh - 119px); }
 .left-panel { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--border); padding: 29px 15px 22px; background: var(--panel); }

@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { ArrowRight, Download, Eye, EyeOff } from "lucide-react";
 import logo from "../../img/logo/Logo brillante Mia TSP con órbita violeta.png";
 
-export default function AuthPage({ invitationNotice }: { invitationNotice: boolean }) {
+export default function AuthPage({ invitationNotice, androidApp, pinSetupDone }: { invitationNotice: boolean; androidApp: boolean; pinSetupDone: boolean }) {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
@@ -15,6 +15,14 @@ export default function AuthPage({ invitationNotice }: { invitationNotice: boole
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!androidApp || !pinSetupDone) return;
+    window.localStorage.setItem("mia-tsp-android-pin-enabled", "1");
+    const url = new URL(window.location.href);
+    url.searchParams.delete("pinSetupDone");
+    window.history.replaceState({}, "", url);
+  }, [androidApp, pinSetupDone]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
