@@ -18,7 +18,7 @@ Organiza tus tareas, sincroniza tus conjuntos y planifica tu agenda. Interfaz re
 - Notificaciones dentro de la aplicación. Upstash Redis opcional para limitación de intentos de autenticación y contadores de cambios.
 - Aplicación web instalable en Android desde Chrome: usa **Instalar app en Android** en el menú de cuenta o el menú ⋮ del navegador. La instalación requiere acceder al sitio por HTTPS.
 - También se distribuye como APK firmado en `public/mia-tsp.apk`, para descargarlo y compartirlo por WhatsApp. En Android se debe autorizar la instalación desde esa aplicación.
-- El APK permite configurar un **PIN de desbloqueo de cuatro dígitos** después de iniciar sesión. El PIN se pide al abrir la app Android, se protege con Android Keystore y no se solicita al usar el sitio en un navegador.
+- El APK permite configurar un **PIN de desbloqueo de cuatro dígitos** después de iniciar sesión, protegido con Android Keystore. La PWA instalada también permite configurar su propio PIN, guardado de forma local; ambas opciones mantienen la sesión iniciada y bloquean solo la app instalada, no una pestaña normal del navegador.
 
 ## Poner en marcha
 

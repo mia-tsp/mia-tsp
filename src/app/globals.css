@@ -122,6 +122,27 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .pin-setup-dialog > .primary-button { width: 100%; text-decoration: none; }
 .pin-setup-later { display: block; margin: 14px auto 0; padding: 8px 12px; border: 0; background: transparent; color: var(--faint); font-size: 13px; }
 .pin-setup-later:hover { color: var(--text); }
+.pwa-pin-backdrop { position: fixed; inset: 0; z-index: 140; display: grid; place-items: center; overflow-y: auto; padding: max(20px, env(safe-area-inset-top)) 18px max(20px, env(safe-area-inset-bottom)); background: radial-gradient(ellipse at 50% 20%, #202831 0, #11171d 48%, #080c10 100%); backdrop-filter: blur(12px); }
+.pwa-pin-card { position: relative; width: min(100%, 360px); padding: 30px 24px 24px; border: 1px solid #354047; border-radius: 22px; background: linear-gradient(155deg, #050b0e, #020607 75%); box-shadow: 0 24px 80px rgba(0, 0, 0, .48); color: #f5f7f8; text-align: center; }
+.pwa-pin-close { position: absolute; top: 13px; right: 13px; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #283138; border-radius: 50%; color: #a4adb3; background: #10161a; }
+.pwa-pin-close:hover { color: #fff; background: #1b242a; }
+.pwa-pin-badge { width: 56px; height: 56px; display: grid; place-items: center; margin: 0 auto 15px; border: 1px solid rgba(0, 232, 135, .68); border-radius: 50%; color: #00e887; background: rgba(0, 232, 135, .08); box-shadow: 0 0 25px rgba(0, 232, 135, .12); }
+.pwa-pin-card h2 { margin: 0; font-size: 19px; font-weight: 680; letter-spacing: -.025em; }
+.pwa-pin-description { min-height: 36px; margin: 8px 0 0; color: #a4adb3; font-size: 12.5px; line-height: 1.5; }
+.pwa-pin-dots { display: flex; justify-content: center; gap: 14px; margin: 20px 0 9px; }
+.pwa-pin-dots span { width: 9px; height: 9px; border-radius: 50%; background: #29333a; transition: background .15s, box-shadow .15s; }
+.pwa-pin-dots span.filled { background: #00e887; box-shadow: 0 0 10px rgba(0, 232, 135, .65); }
+.pwa-pin-hint { min-height: 17px; margin: 0 0 14px; color: #7f8a91; font-size: 11.5px; }
+.pwa-pin-hint.error { color: #ff777d; }
+.pwa-pin-keypad { display: grid; grid-template-columns: repeat(3, 1fr); justify-items: center; gap: 8px 10px; }
+.pwa-pin-key { width: 50px; height: 50px; display: grid; place-items: center; border: 1px solid transparent; border-radius: 50%; color: #f3f5f6; background: #141a1f; font-size: 18px; transition: transform .12s, background .15s, border-color .15s; }
+.pwa-pin-key:not(:disabled):hover { transform: translateY(-1px); border-color: #3a474f; background: #20282e; }
+.pwa-pin-key:not(:disabled):active { transform: scale(.95); }
+.pwa-pin-key:disabled { opacity: .48; }
+.pwa-pin-key.submit { color: #032416; background: #00e887; }
+.pwa-pin-key.submit:not(:disabled):hover { border-color: #60ffbb; background: #22f59a; }
+.pwa-pin-cancel { margin-top: 15px; padding: 8px 14px; border: 0; color: #9aa5ac; background: transparent; font-size: 13px; }
+.pwa-pin-cancel:hover { color: #fff; }
 
 .app-body { flex: 1; display: grid; grid-template-columns: 254px minmax(0, 1fr) 240px; min-height: calc(100vh - 119px); }
 .left-panel { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--border); padding: 29px 15px 22px; background: var(--panel); }

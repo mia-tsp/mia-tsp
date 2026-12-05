@@ -10,11 +10,13 @@ import {
   Sparkles, Sun, Trash2, UserRound, Users, X,
 } from "lucide-react";
 import ModalHost, { type ModalState } from "@/components/modals";
+import PwaPinGate from "@/components/pwa-pin-gate";
 import { CalendarView, EmptyState, KanbanView, ListView, StatsView, TimelineView } from "@/components/views";
 import {
   addDays, formatDate, getInitials, localISO, rememberRecentTaskLocation,
   type Project, type Status, type Task, type TaskSet, type View, type Workspace,
 } from "@/lib/types";
+import { PWA_PIN_DISMISSED_KEY, readPwaPin } from "@/lib/pwa-pin";
 import logo from "../../img/logo/Logo brillante Mia TSP con órbita violeta.png";
 
 const views = [
@@ -66,6 +68,9 @@ export default function Dashboard({ initialData, isAndroidApp, pinSetupDone }: {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [appInstalled, setAppInstalled] = useState(false);
   const [showPinSetupPrompt, setShowPinSetupPrompt] = useState(false);
+  const [isPwaApp, setIsPwaApp] = useState(false);
+  const [pwaPinConfigured, setPwaPinConfigured] = useState(false);
+  const [pwaPinMode, setPwaPinMode] = useState<"unlock" | "setup" | "change" | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const channelRef = useRef<BroadcastChannel | null>(null);
 
@@ -118,6 +123,39 @@ export default function Dashboard({ initialData, isAndroidApp, pinSetupDone }: {
       return () => window.cancelAnimationFrame(frame);
     }
   }, [data.user.isDemo, isAndroidApp, pinSetupDone, showToast]);
+
+  useEffect(() => {
+    if (isAndroidApp || data.user.isDemo) return;
+    const installedStandalone = window.matchMedia("(display-mode: standalone)").matches
+      || Boolean((window.navigator as Navigator & { standalone?: boolean }).standalone);
+    if (!installedStandalone) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      setIsPwaApp(true);
+      try {
+        const savedPin = readPwaPin();
+        if (savedPin) {
+          setPwaPinConfigured(true);
+          setPwaPinMode("unlock");
+        } else if (window.localStorage.getItem(PWA_PIN_DISMISSED_KEY) !== "1") {
+          setShowPinSetupPrompt(true);
+        }
+      } catch (error) {
+        console.error("No se pudo cargar el PIN de esta PWA.", error);
+        setPwaPinMode("unlock");
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [data.user.isDemo, isAndroidApp]);
+
+  useEffect(() => {
+    if (!isPwaApp || !pwaPinConfigured) return;
+    function lockWhenHidden() {
+      if (document.visibilityState === "hidden") setPwaPinMode("unlock");
+    }
+    document.addEventListener("visibilitychange", lockWhenHidden);
+    return () => document.removeEventListener("visibilitychange", lockWhenHidden);
+  }, [isPwaApp, pwaPinConfigured]);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -337,7 +375,7 @@ export default function Dashboard({ initialData, isAndroidApp, pinSetupDone }: {
         <div className="global-search"><Search size={18} /><input ref={searchRef} type="search" value={search} onChange={(event) => { setSearch(event.target.value); setShowAll(false); }} placeholder="Buscar tareas..." aria-label="Buscar tareas" />{search ? <button type="button" className="clear-search" onClick={() => setSearch("")} aria-label="Borrar búsqueda"><X size={16} /></button> : <span className="search-shortcut">⌘ K</span>}</div>
         <div className="header-actions"><span className="header-date"><CalendarDays size={16} /> {new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long" }).format(new Date())}</span><button type="button" className="quick-task-trigger" aria-label="Crear tarea rápida" title="Tarea rápida" onClick={() => { setNoticesOpen(false); setAccountOpen(false); setModal({ kind: "quick-task" }); }}><Sparkles size={16} /><span>Tarea rápida</span></button><span className="header-separator" /><button type="button" className="header-icon" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "Activar modo claro" : "Activar modo oscuro"} title="Cambiar tema">{theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}</button>
           <div className="popover-anchor"><button type="button" className={`header-icon ${noticesOpen ? "pressed" : ""}`} onClick={() => { setNoticesOpen(!noticesOpen); setAccountOpen(false); }} aria-label="Notificaciones"><Bell size={19} />{unreadCount > 0 && <span className="notification-dot" />}</button>{noticesOpen && <div className="popover notification-popover"><div className="popover-heading"><strong>Notificaciones</strong>{unreadCount > 0 && <button type="button" onClick={() => { void perform("notification.readAll", {}); setNoticesOpen(false); }}><CheckCheck size={15} /> Marcar leídas</button>}</div>{data.notifications.length ? <div className="notice-list">{data.notifications.slice(0, 8).map((notice) => <button key={notice.id} type="button" className={`notice-item ${notice.read ? "" : "unread"}`} onClick={() => { if (!notice.read) void perform("notification.read", { notificationId: notice.id }); setNoticesOpen(false); }}><span className="notice-icon"><Bell size={15} /></span><span><strong>{notice.title}</strong><small>{notice.message}</small><time>{new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short" }).format(new Date(notice.createdAt))}</time></span></button>)}</div> : <div className="popover-empty">No hay notificaciones por ahora.</div>}</div>}</div>
-          <div className="popover-anchor"><button type="button" className="avatar-button" onClick={() => { setAccountOpen(!accountOpen); setNoticesOpen(false); }} aria-label="Abrir cuenta" title={data.user.name}>{getInitials(data.user.name)}</button>{accountOpen && <div className="popover account-popover"><div className="account-identity"><span className="account-avatar">{getInitials(data.user.name)}</span><div><strong>{data.user.name}</strong><small>{data.user.email}</small></div></div>{data.user.isDemo && <div className="demo-notice">Estás explorando una demo compartida. Crea una cuenta para tener tu espacio privado.</div>}<button type="button" onClick={() => { setAccountOpen(false); setModal({ kind: "auth", mode: data.user.isDemo ? "register" : "login" }); }}><UserRound size={17} /> {data.user.isDemo ? "Crear mi cuenta" : "Cambiar de cuenta"}</button>{isAndroidApp && !data.user.isDemo && <a href="miatsp://setup-pin"><LockKeyhole size={17} /> Configurar PIN de la app</a>}<a className="account-apk-download" href="/mia-tsp.apk" download="Mia-TSP.apk"><Download size={17} /> Descargar APK Android</a><button type="button" onClick={() => void installApp()} disabled={appInstalled}><Download size={17} /> {appInstalled ? "App instalada" : "Instalar app en Android"}</button><button type="button" onClick={() => { setAccountOpen(false); setModal({ kind: "settings" }); }}><Settings size={17} /> Configuración</button>{!data.user.isDemo && <button type="button" onClick={() => void logout()}><LogOut size={17} /> Cerrar sesión</button>}</div>}</div>
+          <div className="popover-anchor"><button type="button" className="avatar-button" onClick={() => { setAccountOpen(!accountOpen); setNoticesOpen(false); }} aria-label="Abrir cuenta" title={data.user.name}>{getInitials(data.user.name)}</button>{accountOpen && <div className="popover account-popover"><div className="account-identity"><span className="account-avatar">{getInitials(data.user.name)}</span><div><strong>{data.user.name}</strong><small>{data.user.email}</small></div></div>{data.user.isDemo && <div className="demo-notice">Estás explorando una demo compartida. Crea una cuenta para tener tu espacio privado.</div>}<button type="button" onClick={() => { setAccountOpen(false); setModal({ kind: "auth", mode: data.user.isDemo ? "register" : "login" }); }}><UserRound size={17} /> {data.user.isDemo ? "Crear mi cuenta" : "Cambiar de cuenta"}</button>{isAndroidApp && !data.user.isDemo && <a href="miatsp://setup-pin"><LockKeyhole size={17} /> Configurar PIN de la app</a>}{isPwaApp && !data.user.isDemo && <button type="button" onClick={() => { setAccountOpen(false); setPwaPinMode(pwaPinConfigured ? "change" : "setup"); }}><LockKeyhole size={17} /> {pwaPinConfigured ? "Cambiar PIN de la app" : "Configurar PIN de la app"}</button>}<a className="account-apk-download" href="/mia-tsp.apk" download="Mia-TSP.apk"><Download size={17} /> Descargar APK Android</a><button type="button" onClick={() => void installApp()} disabled={appInstalled}><Download size={17} /> {appInstalled ? "App instalada" : "Instalar app en Android"}</button><button type="button" onClick={() => { setAccountOpen(false); setModal({ kind: "settings" }); }}><Settings size={17} /> Configuración</button>{!data.user.isDemo && <button type="button" onClick={() => void logout()}><LogOut size={17} /> Cerrar sesión</button>}</div>}</div>
         </div>
       </header>
 
@@ -405,7 +443,8 @@ export default function Dashboard({ initialData, isAndroidApp, pinSetupDone }: {
       </div>
       <div className="mobile-bottom-nav"><button type="button" className={leftOpen ? "active" : ""} onClick={() => setLeftOpen(true)}><FolderKanban size={19} /><span>Proyectos</span></button><button type="button" className={view === "list" ? "active" : ""} onClick={() => changeView("list")}><List size={19} /><span>Lista</span></button><button type="button" className={view === "calendar" ? "active" : ""} onClick={() => changeView("calendar")}><CalendarDays size={19} /><span>Calendario</span></button><button type="button" className={rightOpen || (view !== "list" && view !== "calendar") ? "active" : ""} onClick={() => setRightOpen(true)}><MoreHorizontal size={20} /><span>Más vistas</span></button></div>
     </div>
-    {showPinSetupPrompt && <div className="pin-setup-backdrop"><section className="pin-setup-dialog" role="dialog" aria-modal="true" aria-labelledby="pin-setup-title"><div className="pin-setup-icon"><LockKeyhole size={24} /></div><span className="eyebrow">PROTECCIÓN PARA ANDROID</span><h2 id="pin-setup-title">Desbloquea Mia TSP con un PIN</h2><p>Configura un código de 4 dígitos para proteger esta app. Tu sesión seguirá abierta; el PIN solo se usará en Android.</p><a className="primary-button" href="miatsp://setup-pin">Configurar código PIN</a><button type="button" className="pin-setup-later" onClick={() => { window.localStorage.setItem("mia-tsp-android-pin-dismissed", "1"); setShowPinSetupPrompt(false); }}>Ahora no</button></section></div>}
+    {showPinSetupPrompt && <div className="pin-setup-backdrop"><section className="pin-setup-dialog" role="dialog" aria-modal="true" aria-labelledby="pin-setup-title"><div className="pin-setup-icon"><LockKeyhole size={24} /></div><span className="eyebrow">PROTECCIÓN PARA TU APP</span><h2 id="pin-setup-title">Desbloquea Mia TSP con un PIN</h2><p>Configura un código de 4 dígitos para proteger esta app. Tu sesión seguirá abierta; el PIN no se solicita en una pestaña normal del navegador.</p>{isAndroidApp ? <a className="primary-button" href="miatsp://setup-pin">Configurar código PIN</a> : <button type="button" className="primary-button" onClick={() => { setShowPinSetupPrompt(false); setPwaPinMode("setup"); }}>Configurar código PIN</button>}<button type="button" className="pin-setup-later" onClick={() => { window.localStorage.setItem(isAndroidApp ? "mia-tsp-android-pin-dismissed" : PWA_PIN_DISMISSED_KEY, "1"); setShowPinSetupPrompt(false); }}>Ahora no</button></section></div>}
+    {isPwaApp && pwaPinMode && <PwaPinGate key={pwaPinMode} mode={pwaPinMode} onSuccess={() => { if (pwaPinMode !== "unlock") { setPwaPinConfigured(true); showToast("PIN configurado para esta app."); } setPwaPinMode(null); setShowPinSetupPrompt(false); }} onCancel={pwaPinMode === "unlock" ? undefined : () => { setPwaPinMode(null); if (!pwaPinConfigured) setShowPinSetupPrompt(true); }} />}
     <ModalHost modal={modal} data={data} selectedSetId={selectedSetId} theme={theme} onTheme={setTheme} onClose={() => setModal(null)} perform={perform} onAuth={auth} onDeleteSet={deleteSet} onDeleteProject={deleteProject} invitationNotice={inviteNotice} />
     {toast && <div role="status" className={`toast ${toast.kind}`}><span>{toast.kind === "success" ? <Check size={17} /> : <X size={17} />}</span>{toast.message}<button type="button" onClick={() => setToast(null)} aria-label="Cerrar aviso"><X size={15} /></button></div>}
   </>;
